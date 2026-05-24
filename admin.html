@@ -494,9 +494,8 @@
         row.addEventListener('dragend',   onDragEnd);
 
         var thumbStyle = item.img
-          ? 'background-image:url('+JSON.stringify(item.img)+');background-size:cover;background-position:center;font-size:0;'
+          ? 'background-image:url(\''+item.img+'\');background-size:cover;background-position:center;font-size:0;'
           : '';
-
         var imgInputId = 'imgf_'+si+'_'+ii;
         var imgBtn  = '<input type="file" accept="image/*" id="'+imgInputId+'" style="display:none" onchange="uploadImg(this,'+si+','+ii+')">'
                     + '<button class="btn-sm" onclick="document.getElementById(\''+imgInputId+'\').click()" title="Upload photo">📷</button>';

@@ -200,9 +200,8 @@
         card.style.animationDelay = (idx * 0.04) + 's';
 
         var imgDiv = item.img
-          ? '<div class="card-img has-photo" style="background:url('+JSON.stringify(item.img)+') center/cover no-repeat;"></div>'
+          ? '<div class="card-img has-photo" style="background:url(\''+item.img+'\') center/cover no-repeat;"></div>'
           : '<div class="card-img '+(section.imgClass||'img-chai')+'">'+section.icon+'</div>';
-
         card.innerHTML =
           (!item.available ? '<span class="unavail-badge">Unavailable</span>' : '') +
           imgDiv +

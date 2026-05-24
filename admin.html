@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - Zam Zama Tea</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --maroon:#5C1020; --maroon2:#7B1D30;
+      --yellow:#F5C518; --red:#C0392B;
+      --green:#27ae60; --black:#1a1a1a;
+      --gray:#f4f4f4; --border:#e0e0e0;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Nunito',sans-serif; background:var(--gray); color:var(--black); min-height:100vh; }
+
+    /* LOGIN */
+    #loginScreen { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--maroon); padding:24px; }
+    .login-box { background:#fff; border-radius:16px; padding:32px 28px; width:100%; max-width:360px; box-shadow:0 8px 40px rgba(0,0,0,0.3); text-align:center; }
+    .login-title { font-family:'Amiri',serif; font-size:28px; color:var(--maroon); margin-bottom:4px; }
+    .login-sub { font-size:12px; color:#888; margin-bottom:24px; }
+    .login-box input { width:100%; padding:12px 14px; border:1.5px solid var(--border); border-radius:8px; font-family:'Nunito',sans-serif; font-size:15px; margin-bottom:14px; outline:none; }
+    .login-box input:focus { border-color:var(--maroon); }
+    .btn-login { width:100%; padding:13px; background:var(--maroon); color:var(--yellow); border:none; border-radius:8px; font-family:'Nunito',sans-serif; font-size:15px; font-weight:800; cursor:pointer; }
+    .btn-login:hover { background:var(--maroon2); }
+    .login-error { color:var(--red); font-size:13px; font-weight:700; margin-top:10px; display:none; }
+    .login-error.show { display:block; }
+
+    /* ADMIN */
+    #adminPanel { display:none; }
+    .admin-header { background:var(--maroon); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:3px solid var(--yellow); position:sticky; top:0; z-index:200; gap:8px; flex-wrap:wrap; }
+    .admin-title { font-family:'Amiri',serif; font-size:20px; color:var(--yellow); flex-shrink:0; }
+    .admin-actions { display:flex; gap:6px; align-items:center; }
+    .btn-view   { text-decoration:none; font-size:12px; font-weight:700; color:rgba(255,255,255,0.7); padding:6px 12px; border-radius:20px; border:1px solid rgba(255,255,255,0.3); }
+    .btn-logout { background:transparent; border:1px solid rgba(255,255,255,0.3); color:rgba(255,255,255,0.7); font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; padding:6px 12px; border-radius:20px; cursor:pointer; }
+
+    .admin-body { padding:16px 12px 60px; max-width:700px; margin:0 auto; }
+
+    /* CONNECTING STATE */
+    .connecting { text-align:center; padding:40px; }
+    .spinner { width:36px; height:36px; border:4px solid rgba(92,16,32,0.15); border-top-color:var(--maroon); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 12px; }
+    @keyframes spin { to{transform:rotate(360deg);} }
+
+    /* ADD FORM */
+    .add-form-card { background:#fff; border-radius:12px; padding:16px; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,0.07); border-left:4px solid var(--yellow); }
+    .add-form-title { font-size:14px; font-weight:800; color:var(--maroon); margin-bottom:12px; text-transform:uppercase; letter-spacing:0.5px; }
+    .form-row { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; }
+    .form-group { display:flex; flex-direction:column; gap:4px; flex:1; min-width:110px; }
+    .form-group label { font-size:11px; font-weight:700; color:#666; text-transform:uppercase; letter-spacing:0.5px; }
+    .form-group select, .form-group input { padding:9px 10px; border:1.5px solid var(--border); border-radius:8px; font-family:'Nunito',sans-serif; font-size:13px; outline:none; width:100%; }
+    .form-group select:focus, .form-group input:focus { border-color:var(--maroon); }
+    .btn-add { padding:9px 18px; background:var(--maroon); color:var(--yellow); border:none; border-radius:8px; font-family:'Nunito',sans-serif; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; height:38px; align-self:flex-end; }
+    .btn-add:hover { background:var(--maroon2); }
+
+    .reset-row { text-align:right; margin-bottom:14px; }
+    .btn-reset { background:transparent; border:1.5px solid #ddd; color:#888; font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; padding:6px 14px; border-radius:20px; cursor:pointer; }
+    .btn-reset:hover { border-color:var(--red); color:var(--red); }
+
+    /* CATEGORY */
+    .cat-block { margin-bottom:20px; }
+    .cat-block-title { display:flex; align-items:center; gap:8px; background:var(--maroon); padding:9px 12px; border-radius:8px; margin-bottom:6px; }
+    .cat-block-title span { font-size:14px; font-weight:800; color:var(--yellow); text-transform:uppercase; }
+    .drag-hint { font-size:11px; color:#aaa; margin-bottom:8px; padding-left:2px; }
+
+    /* ITEM ROW */
+    .item-row { background:#fff; border-radius:10px; padding:10px; margin-bottom:8px; box-shadow:0 1px 5px rgba(0,0,0,0.06); border:1.5px solid transparent; display:flex; align-items:center; gap:8px; transition:box-shadow 0.15s; }
+    .item-row:hover { box-shadow:0 3px 12px rgba(0,0,0,0.1); }
+    .item-row.unavailable-row { border-color:#fde8e8; background:#fffafa; }
+    .item-row.drag-over { border:2px dashed var(--maroon) !important; background:#fff8f0; }
+    .item-row.dragging  { opacity:0.35; }
+
+    .drag-handle { font-size:18px; color:#ccc; cursor:grab; flex-shrink:0; user-select:none; }
+    .drag-handle:active { cursor:grabbing; }
+
+    .item-thumb { width:38px; height:38px; border-radius:7px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:20px; background:linear-gradient(135deg,#5C1020,#8B2030); background-size:cover; background-position:center; overflow:hidden; }
+
+    .item-row-info { flex:1; min-width:0; }
+    .item-row-name  { font-size:13px; font-weight:800; color:var(--black); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .item-row-price { font-size:12px; color:var(--maroon); font-weight:700; }
+
+    .row-btns { display:flex; align-items:center; gap:4px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+    .btn-sm { padding:5px 7px; border:1px solid #ddd; background:#f8f8f8; border-radius:6px; font-size:13px; cursor:pointer; line-height:1; }
+    .btn-sm:hover { background:#efefef; }
+    .btn-rmimg { color:var(--red); border-color:#fcc; background:#fff5f5; }
+
+    .toggle { position:relative; width:38px; height:21px; cursor:pointer; flex-shrink:0; }
+    .toggle input { opacity:0; width:0; height:0; }
+    .toggle-slider { position:absolute; inset:0; background:#ddd; border-radius:21px; transition:background 0.2s; }
+    .toggle-slider::before { content:''; position:absolute; width:15px; height:15px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform 0.2s; }
+    .toggle input:checked + .toggle-slider { background:var(--green); }
+    .toggle input:checked + .toggle-slider::before { transform:translateX(17px); }
+
+    .btn-edit   { padding:6px 10px; background:#f0f0f0; border:1px solid #ddd; border-radius:7px; font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; color:#333; cursor:pointer; }
+    .btn-edit:hover { background:#e8e8e8; }
+    .btn-delete { padding:6px 8px; background:#fde8e8; border:1px solid #f5c6c6; border-radius:7px; font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; color:var(--red); cursor:pointer; }
+    .btn-delete:hover { background:#fcd0d0; }
+
+    /* MODAL */
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:300; align-items:center; justify-content:center; padding:20px; }
+    .modal-overlay.show { display:flex; }
+    .modal { background:#fff; border-radius:14px; padding:24px; width:100%; max-width:380px; box-shadow:0 10px 40px rgba(0,0,0,0.3); }
+    .modal-title { font-size:16px; font-weight:800; color:var(--maroon); margin-bottom:16px; }
+    .modal .form-group { margin-bottom:12px; }
+    .modal-btns { display:flex; gap:8px; margin-top:16px; }
+    .btn-save { flex:1; padding:11px; background:var(--maroon); color:var(--yellow); border:none; border-radius:8px; font-family:'Nunito',sans-serif; font-size:14px; font-weight:800; cursor:pointer; }
+    .btn-save:hover { background:var(--maroon2); }
+    .btn-cancel { flex:1; padding:11px; background:#f0f0f0; color:#555; border:1px solid #ddd; border-radius:8px; font-family:'Nunito',sans-serif; font-size:14px; font-weight:800; cursor:pointer; }
+
+    /* TOAST */
+    .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--black); color:#fff; padding:10px 20px; border-radius:30px; font-size:13px; font-weight:700; opacity:0; pointer-events:none; transition:opacity 0.3s; z-index:400; white-space:nowrap; }
+    .toast.show { opacity:1; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-title">Zam Zama Tea</div>
+    <div class="login-sub">Admin Panel — Enter password</div>
+    <input type="password" id="pwInput" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()" />
+    <button class="btn-login" onclick="doLogin()">Login</button>
+    <div class="login-error" id="loginError">Wrong password. Try again.</div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel">
+  <div class="admin-header">
+    <div class="admin-title">⚙ Admin Panel</div>
+    <div class="admin-actions">
+      <a class="btn-view" href="index.html">View Menu</a>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="admin-body">
+    <div class="add-form-card">
+      <div class="add-form-title">+ Add New Item</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <select id="addCat">
+            <option value="chai">☕ Special Chai</option>
+            <option value="paratha">🫓 Special Paratha</option>
+            <option value="eggs">🍳 Eggs</option>
+            <option value="fries">🍟 Fries</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Item Name</label>
+          <input type="text" id="addName" placeholder="e.g. Masala Chai" />
+        </div>
+        <div class="form-group" style="max-width:90px">
+          <label>Price (Rs)</label>
+          <input type="number" id="addPrice" placeholder="0" min="0" />
+        </div>
+        <button class="btn-add" onclick="addItem()">Add</button>
+      </div>
+    </div>
+
+    <div class="reset-row">
+      <button class="btn-reset" onclick="resetMenu()">Reset to Default Menu</button>
+    </div>
+
+    <div id="itemsList">
+      <div class="connecting">
+        <div class="spinner"></div>
+        <div style="font-size:13px;color:#999;">Connecting to Firebase...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">Edit Item</div>
+    <div class="form-group"><label>Item Name</label><input type="text" id="editName" /></div>
+    <div class="form-group"><label>Price (Rs)</label><input type="number" id="editPrice" min="0" /></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save"   onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script>
+  var PASS = 'zamzama123';
+  var CAT_ORDER = ['chai','paratha','eggs','fries'];
+
+  var DEFAULT_MENU = [
+    {
+      id:'chai', label:'Special Chai', icon:'☕', imgClass:'img-chai',
+      items:[
+        {id:'c1', name:'Special Chai',    price:110, available:true, img:''},
+        {id:'c2', name:'Cut Chai',        price:80,  available:true, img:''},
+        {id:'c3', name:'Green Tea',       price:80,  available:true, img:''},
+        {id:'c4', name:'Black Tea',       price:90,  available:true, img:''},
+        {id:'c5', name:'Coffee',          price:200, available:true, img:''},
+        {id:'c6', name:'Black Coffee',    price:200, available:true, img:''},
+        {id:'c7', name:'Kashmiri Chai',   price:200, available:true, img:''},
+        {id:'c8', name:'Golden Chai',     price:150, available:true, img:''},
+        {id:'c9', name:'Malai Wali Chai', price:150, available:true, img:''}
+      ]
+    },
+    {
+      id:'paratha', label:'Special Paratha', icon:'🫓', imgClass:'img-paratha',
+      items:[
+        {id:'p1',  name:'Lachha Paratha',        price:50,  available:true, img:''},
+        {id:'p2',  name:'Anda Paratha',           price:110, available:true, img:''},
+        {id:'p3',  name:'Alu Paratha',            price:140, available:true, img:''},
+        {id:'p4',  name:'Alu Cheese Paratha',     price:230, available:true, img:''},
+        {id:'p5',  name:'Chicken Paratha',        price:260, available:true, img:''},
+        {id:'p6',  name:'Chicken Cheese Paratha', price:330, available:true, img:''},
+        {id:'p7',  name:'Kabab Paratha',          price:210, available:true, img:''},
+        {id:'p8',  name:'Kabab Cheese Paratha',   price:320, available:true, img:''},
+        {id:'p9',  name:'Cheese Paratha',         price:210, available:true, img:''},
+        {id:'p10', name:'Chokit Paratha',         price:200, available:true, img:''},
+        {id:'p11', name:'Arbick Paratha',         price:650, available:true, img:''}
+      ]
+    },
+    {
+      id:'eggs', label:'Special Andy (Eggs)', icon:'🍳', imgClass:'img-eggs',
+      items:[
+        {id:'e1', name:'Anda Omlat',        price:60,  available:true, img:''},
+        {id:'e2', name:'Half Fry',          price:60,  available:true, img:''},
+        {id:'e3', name:'Chicken Omlat',     price:100, available:true, img:''},
+        {id:'e4', name:'Cheese Omlat',      price:150, available:true, img:''},
+        {id:'e5', name:'Kabab Omlat',       price:80,  available:true, img:''},
+        {id:'e6', name:'Alu Omlat',         price:90,  available:true, img:''},
+        {id:'e7', name:'Lahori Chana Full', price:180, available:true, img:''},
+        {id:'e8', name:'Anda Chana',        price:230, available:true, img:''}
+      ]
+    },
+    {
+      id:'fries', label:'Fries', icon:'🍟', imgClass:'img-fries',
+      items:[
+        {id:'f1', name:'Plain Fries (Half)',  price:100, available:true, img:''},
+        {id:'f2', name:'Plain Fries (Full)',  price:150, available:true, img:''},
+        {id:'f3', name:'Masala Fries (Half)', price:120, available:true, img:''},
+        {id:'f4', name:'Masala Fries (Full)', price:150, available:true, img:''},
+        {id:'f5', name:'Fries Roll',          price:120, available:true, img:''}
+      ]
+    }
+  ];
+
+  // Firebase init
+  firebase.initializeApp({
+    apiKey: "AIzaSyByru_pgIqV9UuUddrHsyXKGvRBIFXYnj8",
+    authDomain: "zamzama-menu.firebaseapp.com",
+    projectId: "zamzama-menu",
+    storageBucket: "zamzama-menu.firebasestorage.app",
+    messagingSenderId: "223544685965",
+    appId: "1:223544685965:web:0ef059a6f0a9108462f9c4"
+  });
+  var db = firebase.firestore();
+
+  var currentMenu  = [];
+  var editTarget   = null;
+  var isDragging   = false;
+  var isModalOpen  = false;
+  var unsubscribe  = null;
+
+  /* ===== AUTH ===== */
+  function doLogin() {
+    if (document.getElementById('pwInput').value === PASS) {
+      sessionStorage.setItem('zz_admin','1');
+      showAdmin();
+    } else {
+      document.getElementById('loginError').classList.add('show');
+    }
+  }
+  function doLogout() { sessionStorage.removeItem('zz_admin'); location.reload(); }
+
+  function showAdmin() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('adminPanel').style.display  = 'block';
+    seedIfEmpty().then(startListener);
+  }
+
+  /* ===== SEED ===== */
+  async function seedIfEmpty() {
+    var doc = await db.collection('menu').doc('chai').get();
+    if (!doc.exists) {
+      showToast('Setting up menu for first time...');
+      for (var i = 0; i < DEFAULT_MENU.length; i++) {
+        var s = DEFAULT_MENU[i];
+        await db.collection('menu').doc(s.id).set({
+          label: s.label, icon: s.icon, imgClass: s.imgClass,
+          order: i, items: s.items
+        });
+      }
+      showToast('Menu ready!');
+    }
+  }
+
+  /* ===== LISTENER ===== */
+  function startListener() {
+    if (unsubscribe) unsubscribe();
+    unsubscribe = db.collection('menu').onSnapshot(function(snapshot) {
+      var newMenu = [];
+      snapshot.forEach(function(doc) {
+        newMenu.push(Object.assign({id: doc.id}, doc.data()));
+      });
+      newMenu.sort(function(a,b){ return CAT_ORDER.indexOf(a.id) - CAT_ORDER.indexOf(b.id); });
+      currentMenu = newMenu;
+      if (!isDragging && !isModalOpen) renderItems();
+    });
+  }
+
+  /* ===== SAVE TO FIREBASE ===== */
+  async function saveCat(catId, items) {
+    await db.collection('menu').doc(catId).update({items: items});
+  }
+
+  /* ===== ADD ITEM ===== */
+  async function addItem() {
+    var catId = document.getElementById('addCat').value;
+    var name  = document.getElementById('addName').value.trim();
+    var price = parseInt(document.getElementById('addPrice').value);
+    if (!name)  { alert('Enter item name'); return; }
+    if (!price || price < 0) { alert('Enter a valid price'); return; }
+
+    var si = currentMenu.findIndex(function(s){ return s.id === catId; });
+    if (si === -1) return;
+    var items = JSON.parse(JSON.stringify(currentMenu[si].items));
+    items.push({id: catId+'_'+Date.now(), name:name, price:price, available:true, img:''});
+    await saveCat(catId, items);
+    document.getElementById('addName').value  = '';
+    document.getElementById('addPrice').value = '';
+    showToast(name + ' added');
+  }
+
+  /* ===== DELETE ===== */
+  async function deleteItem(si, ii) {
+    var item = currentMenu[si].items[ii];
+    if (!confirm('Delete "'+item.name+'"?')) return;
+    var items = JSON.parse(JSON.stringify(currentMenu[si].items));
+    items.splice(ii, 1);
+    await saveCat(currentMenu[si].id, items);
+    showToast('Deleted');
+  }
+
+  /* ===== TOGGLE ===== */
+  async function toggleAvail(checkbox, si, ii) {
+    var items = JSON.parse(JSON.stringify(currentMenu[si].items));
+    items[ii].available = checkbox.checked;
+    await saveCat(currentMenu[si].id, items);
+    showToast(items[ii].name + (checkbox.checked ? ' enabled' : ' disabled'));
+  }
+
+  /* ===== MOVE UP / DOWN ===== */
+  async function moveItem(si, ii, dir) {
+    var to = ii + dir;
+    var items = JSON.parse(JSON.stringify(currentMenu[si].items));
+    if (to < 0 || to >= items.length) return;
+    var tmp = items[ii]; items[ii] = items[to]; items[to] = tmp;
+    await saveCat(currentMenu[si].id, items);
+  }
+
+  /* ===== DRAG AND DROP ===== */
+  var dragSi = null, dragIi = null, dragEl = null;
+
+  function onDragStart(e, si, ii) {
+    dragSi = si; dragIi = ii; dragEl = e.currentTarget;
+    isDragging = true;
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(function(){ if(dragEl) dragEl.classList.add('dragging'); }, 0);
+  }
+  function onDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+  function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+  async function onDrop(e, si, ii) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    if (dragSi === null || dragSi !== si || dragIi === ii) {
+      isDragging = false; return;
+    }
+    var items = JSON.parse(JSON.stringify(currentMenu[si].items));
+    var dragged = items.splice(dragIi, 1)[0];
+    items.splice(ii, 0, dragged);
+    isDragging = false;
+    await saveCat(currentMenu[si].id, items);
+    showToast('Order updated');
+  }
+  function onDragEnd() {
+    isDragging = false;
+    if (dragEl) dragEl.classList.remove('dragging');
+    document.querySelectorAll('.drag-over').forEach(function(el){ el.classList.remove('drag-over'); });
+    dragSi = null; dragIi = null; dragEl = null;
+    renderItems();
+  }
+
+  /* ===== IMAGE UPLOAD ===== */
+  function uploadImg(input, si, ii) {
+    var file = input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.onload = async function() {
+        var canvas = document.createElement('canvas');
+        var MAX = 350;
+        var ratio = Math.min(MAX/img.width, MAX/img.height, 1);
+        canvas.width  = Math.round(img.width  * ratio);
+        canvas.height = Math.round(img.height * ratio);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+        var items = JSON.parse(JSON.stringify(currentMenu[si].items));
+        items[ii].img = dataUrl;
+        await saveCat(currentMenu[si].id, items);
+        showToast('Image saved');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function removeImg(si, ii) {
+    var items = JSON.parse(JSON.stringify(currentMenu[si].items));
+    items[ii].img = '';
+    await saveCat(currentMenu[si].id, items);
+    showToast('Image removed');
+  }
+
+  /* ===== EDIT MODAL ===== */
+  function openEdit(si, ii) {
+    editTarget = {si:si, ii:ii};
+    document.getElementById('editName').value  = currentMenu[si].items[ii].name;
+    document.getElementById('editPrice').value = currentMenu[si].items[ii].price;
+    isModalOpen = true;
+    document.getElementById('editModal').classList.add('show');
+  }
+  function closeModal() {
+    isModalOpen = false;
+    document.getElementById('editModal').classList.remove('show');
+    editTarget = null;
+    renderItems();
+  }
+  async function saveEdit() {
+    if (!editTarget) return;
+    var name  = document.getElementById('editName').value.trim();
+    var price = parseInt(document.getElementById('editPrice').value);
+    if (!name)  { alert('Name cannot be empty'); return; }
+    if (!price || price < 0) { alert('Enter a valid price'); return; }
+    var items = JSON.parse(JSON.stringify(currentMenu[editTarget.si].items));
+    items[editTarget.ii].name  = name;
+    items[editTarget.ii].price = price;
+    await saveCat(currentMenu[editTarget.si].id, items);
+    closeModal();
+    showToast('Saved');
+  }
+  document.getElementById('editModal').addEventListener('click', function(e){ if(e.target===this)closeModal(); });
+
+  /* ===== RESET ===== */
+  async function resetMenu() {
+    if (!confirm('Reset to original menu? All changes will be lost.')) return;
+    showToast('Resetting...');
+    for (var i = 0; i < DEFAULT_MENU.length; i++) {
+      var s = DEFAULT_MENU[i];
+      await db.collection('menu').doc(s.id).set({
+        label:s.label, icon:s.icon, imgClass:s.imgClass, order:i, items:s.items
+      });
+    }
+    showToast('Menu reset to default');
+  }
+
+  /* ===== RENDER ===== */
+  function renderItems() {
+    var container = document.getElementById('itemsList');
+    container.innerHTML = '';
+
+    currentMenu.forEach(function(section, si) {
+      var block = document.createElement('div');
+      block.className = 'cat-block';
+      block.innerHTML =
+        '<div class="cat-block-title"><span>'+section.icon+' '+section.label+'</span></div>' +
+        '<div class="drag-hint">⠿ Drag to reorder &nbsp;|&nbsp; ↑↓ buttons also work</div>';
+
+      var items = section.items || [];
+      items.forEach(function(item, ii) {
+        var row = document.createElement('div');
+        row.className = 'item-row' + (!item.available ? ' unavailable-row' : '');
+        row.draggable = true;
+        row.addEventListener('dragstart', function(e){ onDragStart(e, si, ii); });
+        row.addEventListener('dragover',  function(e){ onDragOver(e); });
+        row.addEventListener('dragleave', function(e){ onDragLeave(e); });
+        row.addEventListener('drop',      function(e){ onDrop(e, si, ii); });
+        row.addEventListener('dragend',   onDragEnd);
+
+        var thumbStyle = item.img
+          ? 'background-image:url('+JSON.stringify(item.img)+');background-size:cover;background-position:center;font-size:0;'
+          : '';
+
+        var imgInputId = 'imgf_'+si+'_'+ii;
+        var imgBtn  = '<input type="file" accept="image/*" id="'+imgInputId+'" style="display:none" onchange="uploadImg(this,'+si+','+ii+')">'
+                    + '<button class="btn-sm" onclick="document.getElementById(\''+imgInputId+'\').click()" title="Upload photo">📷</button>';
+        var rmBtn   = item.img ? '<button class="btn-sm btn-rmimg" onclick="removeImg('+si+','+ii+')" title="Remove image">✕</button>' : '';
+        var upBtn   = '<button class="btn-sm" onclick="moveItem('+si+','+ii+',-1)" title="Move up">↑</button>';
+        var downBtn = '<button class="btn-sm" onclick="moveItem('+si+','+ii+',1)" title="Move down">↓</button>';
+        var toggle  = '<label class="toggle" title="Available">'
+                    +   '<input type="checkbox"'+(item.available?' checked':'')+' onchange="toggleAvail(this,'+si+','+ii+')">'
+                    +   '<span class="toggle-slider"></span>'
+                    + '</label>';
+        var editBtn = '<button class="btn-edit" onclick="openEdit('+si+','+ii+')">Edit</button>';
+        var delBtn  = '<button class="btn-delete" onclick="deleteItem('+si+','+ii+')">Del</button>';
+
+        row.innerHTML =
+          '<span class="drag-handle" title="Drag to reorder">⠿</span>' +
+          '<div class="item-thumb" style="'+thumbStyle+'">'+(!item.img ? section.icon : '')+'</div>' +
+          '<div class="item-row-info">' +
+            '<div class="item-row-name">'+item.name+'</div>' +
+            '<div class="item-row-price">Rs '+item.price+'</div>' +
+          '</div>' +
+          '<div class="row-btns">'+imgBtn+rmBtn+upBtn+downBtn+toggle+editBtn+delBtn+'</div>';
+
+        block.appendChild(row);
+      });
+
+      container.appendChild(block);
+    });
+  }
+
+  /* ===== TOAST ===== */
+  var toastTimer;
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  /* ===== INIT ===== */
+  if (sessionStorage.getItem('zz_admin') === '1') showAdmin();
+</script>
+</body>
+</html>

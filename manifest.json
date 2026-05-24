@@ -1,0 +1,15 @@
+{
+  "name": "Hotel Menu",
+  "short_name": "Menu",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1a1a1a",
+  "theme_color": "#F5C518",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192/F5C518/1a1a1a?text=H",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

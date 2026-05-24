@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zam Zama Tea</title>
+  <link rel="manifest" href="manifest.json" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --maroon:#5C1020; --maroon2:#7B1D30;
+      --yellow:#F5C518; --red:#C0392B;
+      --black:#1a1a1a; --gray-bg:#f2f2f2; --border:#e0e0e0;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html,body { height:100%; }
+    body { font-family:'Nunito',sans-serif; background:var(--gray-bg); color:var(--black); display:flex; flex-direction:column; min-height:100vh; }
+
+    .offline-bar { display:none; background:#c0392b; color:#fff; text-align:center; padding:7px; font-size:12px; font-weight:700; }
+    .offline-bar.show { display:block; }
+
+    .header { background:var(--maroon); padding:18px 16px 14px; text-align:center; border-bottom:4px solid var(--yellow); }
+    .hotel-name { font-family:'Amiri',serif; font-size:38px; font-weight:700; color:var(--yellow); line-height:1.1; }
+    .hotel-sub  { font-size:11px; color:rgba(255,255,255,0.4); letter-spacing:2px; text-transform:uppercase; margin-top:3px; }
+
+    .delivery-bar { background:var(--maroon2); padding:9px 16px; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+    .pulse-dot { width:9px; height:9px; background:#2ecc71; border-radius:50%; flex-shrink:0; animation:pulse 1.8s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(46,204,113,0.5);}50%{box-shadow:0 0 0 7px rgba(46,204,113,0);} }
+    .delivery-text  { color:rgba(255,255,255,0.85); font-size:12px; font-weight:700; }
+    .delivery-sep   { color:rgba(255,255,255,0.3); }
+    .delivery-phone { color:var(--yellow); font-size:13px; font-weight:800; text-decoration:none; }
+
+    .tabs-wrapper { background:#fff; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; box-shadow:0 2px 6px rgba(0,0,0,0.07); }
+    .tabs { display:flex; overflow-x:auto; scrollbar-width:none; padding:9px 10px; gap:7px; }
+    .tabs::-webkit-scrollbar { display:none; }
+    .tab { flex-shrink:0; padding:7px 13px; border-radius:30px; border:1.5px solid #ddd; background:#fff; color:#555; font-family:'Nunito',sans-serif; font-size:12px; font-weight:700; cursor:pointer; transition:all 0.18s; white-space:nowrap; }
+    .tab.active { background:var(--maroon); border-color:var(--maroon); color:var(--yellow); }
+
+    .main { flex:1; padding:14px 10px 20px; max-width:800px; width:100%; margin:0 auto; }
+
+    /* LOADING */
+    .loading-state { text-align:center; padding:60px 20px; }
+    .spinner { width:38px; height:38px; border:4px solid rgba(92,16,32,0.15); border-top-color:var(--maroon); border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto 14px; }
+    @keyframes spin { to{transform:rotate(360deg);} }
+    .loading-text { font-size:14px; color:#999; font-weight:600; }
+
+    /* EMPTY STATE */
+    .empty-state { text-align:center; padding:60px 20px; color:#bbb; font-size:14px; font-weight:600; }
+
+    .cat-section { margin-bottom:22px; }
+    .cat-title { display:flex; align-items:center; gap:8px; background:var(--maroon); padding:9px 12px; border-radius:8px; margin-bottom:12px; }
+    .cat-title h2 { font-size:14px; font-weight:800; color:var(--yellow); text-transform:uppercase; letter-spacing:0.8px; }
+    .cat-icon { font-size:16px; }
+
+    .product-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    @media(min-width:600px){ .product-grid{grid-template-columns:repeat(3,1fr);gap:14px;} }
+    @media(min-width:900px){ .product-grid{grid-template-columns:repeat(4,1fr);gap:16px;} }
+
+    .product-card { background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.09); border:1px solid #eee; position:relative; animation:fadeUp 0.3s ease both; }
+    .product-card.unavailable { opacity:0.4; }
+
+    .card-img { width:100%; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; font-size:40px; }
+    .card-img.has-photo { font-size:0; background-size:cover !important; background-position:center !important; background-repeat:no-repeat !important; }
+    .img-chai    { background:linear-gradient(135deg,#4A1500,#8B4010); }
+    .img-paratha { background:linear-gradient(135deg,#3A2000,#7A5010); }
+    .img-eggs    { background:linear-gradient(135deg,#3A2500,#7A5500); }
+    .img-fries   { background:linear-gradient(135deg,#2A2000,#6A5000); }
+
+    .card-body  { padding:8px 9px 10px; }
+    .card-name  { font-size:12px; font-weight:800; color:var(--black); line-height:1.3; margin-bottom:5px; }
+    .card-price { font-size:15px; font-weight:900; color:var(--maroon); }
+    .card-price small { font-size:10px; font-weight:600; color:#aaa; }
+    .unavail-badge { position:absolute; top:7px; left:7px; background:#c0392b; color:#fff; font-size:9px; font-weight:800; padding:2px 7px; border-radius:20px; text-transform:uppercase; }
+
+    .footer { background:var(--maroon); text-align:center; padding:12px 16px; border-top:3px solid var(--yellow); }
+    .footer a.brand-link { text-decoration:none; display:inline-block; }
+    .powered-label { font-size:10px; color:rgba(255,255,255,0.35); letter-spacing:2px; text-transform:uppercase; }
+    .powered-brand { font-size:15px; font-weight:800; color:var(--yellow); }
+    .admin-link { display:inline-block; margin-top:8px; font-size:10px; color:rgba(255,255,255,0.2); text-decoration:none; }
+    .admin-link:hover { color:rgba(255,255,255,0.5); }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);} }
+  </style>
+</head>
+<body>
+
+<div class="offline-bar" id="offlineBanner">You are offline. Showing cached menu.</div>
+
+<div class="header">
+  <div class="hotel-name">Zam Zama Tea</div>
+  <div class="hotel-sub">DHA Karachi &bull; 19-C 3rd Zamzama Commercial Lane</div>
+</div>
+
+<div class="delivery-bar">
+  <span class="pulse-dot"></span>
+  <span class="delivery-text">Home Delivery Available</span>
+  <span class="delivery-sep">|</span>
+  <a class="delivery-phone" href="tel:03019448442">0301-9448442</a>
+</div>
+
+<div class="tabs-wrapper">
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-cat="all">🍽️ All</button>
+    <button class="tab" data-cat="chai">☕ Chai</button>
+    <button class="tab" data-cat="paratha">🫓 Paratha</button>
+    <button class="tab" data-cat="eggs">🍳 Eggs</button>
+    <button class="tab" data-cat="fries">🍟 Fries</button>
+  </div>
+</div>
+
+<div class="main" id="mainArea">
+  <div class="loading-state" id="loadingState">
+    <div class="spinner"></div>
+    <div class="loading-text">Loading menu...</div>
+  </div>
+  <div id="menuContent" style="display:none"></div>
+</div>
+
+<div class="footer">
+  <a class="brand-link" href="http://innoventix360.com/" target="_blank" rel="noopener">
+    <div class="powered-label">Powered by</div>
+    <div class="powered-brand">Innoventix360</div>
+  </a><br>
+  <a class="admin-link" href="admin.html">⚙ Admin</a>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script>
+  // Firebase init
+  firebase.initializeApp({
+    apiKey: "AIzaSyByru_pgIqV9UuUddrHsyXKGvRBIFXYnj8",
+    authDomain: "zamzama-menu.firebaseapp.com",
+    projectId: "zamzama-menu",
+    storageBucket: "zamzama-menu.firebasestorage.app",
+    messagingSenderId: "223544685965",
+    appId: "1:223544685965:web:0ef059a6f0a9108462f9c4"
+  });
+
+  var db = firebase.firestore();
+
+  // Enable offline cache
+  db.enablePersistence().catch(function(err) {
+    console.log('Offline persistence:', err.code);
+  });
+
+  var CAT_ORDER = ['chai','paratha','eggs','fries'];
+  var activeTab  = 'all';
+  var currentMenu = [];
+  var firstLoad  = true;
+
+  // Real-time listener
+  db.collection('menu').onSnapshot(function(snapshot) {
+    currentMenu = [];
+    snapshot.forEach(function(doc) {
+      currentMenu.push(Object.assign({id: doc.id}, doc.data()));
+    });
+    currentMenu.sort(function(a,b){
+      return CAT_ORDER.indexOf(a.id) - CAT_ORDER.indexOf(b.id);
+    });
+
+    if (firstLoad) {
+      firstLoad = false;
+      document.getElementById('loadingState').style.display  = 'none';
+      document.getElementById('menuContent').style.display = 'block';
+    }
+    buildMenu(activeTab);
+
+  }, function(err) {
+    console.error('Firebase error:', err);
+    document.getElementById('loadingState').innerHTML =
+      '<div class="loading-text">Could not load menu. Please check your connection.</div>';
+  });
+
+  function buildMenu(filterCat) {
+    var container = document.getElementById('menuContent');
+    container.innerHTML = '';
+
+    var filtered = filterCat === 'all'
+      ? currentMenu
+      : currentMenu.filter(function(s){ return s.id === filterCat; });
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="empty-state">No items found.</div>';
+      return;
+    }
+
+    filtered.forEach(function(section) {
+      var sec = document.createElement('div');
+      sec.className = 'cat-section';
+      sec.innerHTML = '<div class="cat-title"><span class="cat-icon">'+section.icon+'</span><h2>'+section.label+'</h2></div>';
+
+      var grid = document.createElement('div');
+      grid.className = 'product-grid';
+
+      var items = section.items || [];
+      items.forEach(function(item, idx) {
+        var card = document.createElement('div');
+        card.className = 'product-card' + (!item.available ? ' unavailable' : '');
+        card.style.animationDelay = (idx * 0.04) + 's';
+
+        var imgDiv = item.img
+          ? '<div class="card-img has-photo" style="background:url('+JSON.stringify(item.img)+') center/cover no-repeat;"></div>'
+          : '<div class="card-img '+(section.imgClass||'img-chai')+'">'+section.icon+'</div>';
+
+        card.innerHTML =
+          (!item.available ? '<span class="unavail-badge">Unavailable</span>' : '') +
+          imgDiv +
+          '<div class="card-body">' +
+            '<div class="card-name">'+item.name+'</div>' +
+            '<div class="card-price">Rs '+item.price+' <small>PKR</small></div>' +
+          '</div>';
+        grid.appendChild(card);
+      });
+
+      sec.appendChild(grid);
+      container.appendChild(sec);
+    });
+  }
+
+  document.getElementById('tabs').addEventListener('click', function(e) {
+    var tab = e.target.closest('.tab');
+    if (!tab) return;
+    document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+    tab.classList.add('active');
+    activeTab = tab.dataset.cat;
+    buildMenu(activeTab);
+  });
+
+  function checkOnline() {
+    document.getElementById('offlineBanner').classList.toggle('show', !navigator.onLine);
+  }
+  window.addEventListener('online',  checkOnline);
+  window.addEventListener('offline', checkOnline);
+  checkOnline();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+</script>
+</body>
+</html>
